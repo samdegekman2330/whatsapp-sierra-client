@@ -1,0 +1,19 @@
+# Build output / binaries
+dist/
+*.app/
+core/wacore-darwin
+core/wacore
+.toolchain/
+
+# Session / cache / personal data — never commit
+session.db*
+cache.json*
+diag.json
+gui-audio-diag.json
+media/
+*.bak*
+
+# OS / editor
+.DS_Store
+*.swp
+patches/overlay.generated.json
