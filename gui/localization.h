@@ -113,6 +113,8 @@ static NSString *L(NSString *en) {
         @"a call is already in progress": @"er loopt al een gesprek",
         @"attachment failed": @"bijlage mislukt",
         @"attachment sent: %@": @"bijlage verstuurd: %@",
+        @"sent": @"verstuurd",
+        @"retrying send…": @"versturen opnieuw proberen…",
         @"audio and video calls work. Only you send messages and call ": @"audio- en videobellen werken. Alleen jij stuurt berichten en belt ",
         @"audio restart failed: %@": @"audio herstart mislukt: %@",
         @"audio start failed: %@": @"audio starten mislukt: %@",

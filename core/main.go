@@ -153,6 +153,23 @@ func buildTextMessage(text string) *waE2E.Message {
 	return &waE2E.Message{Conversation: proto.String(text)}
 }
 
+// Transient send failures deserve one retry with a fresh, longer
+// context instead of surfacing "context deadline exceeded" right away.
+func isRetryableSendErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	for _, p := range []string{"context deadline exceeded", "deadline exceeded",
+		"timeout", "timed out", "connection reset", "broken pipe",
+		"not connected", "websocket", "eof"} {
+		if strings.Contains(s, p) {
+			return true
+		}
+	}
+	return false
+}
+
 func isMuseBotChat(jid types.JID) bool { return jid.IsBot() }
 
 // isSMU8Name: SMU8 is the pushname WhatsApp exposes for the Muse bot
@@ -4193,11 +4210,24 @@ func runReal() {
 				continue
 			}
 			go func(jid types.JID, text string) {
-				sctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				defer cancel()
-				if _, err := rc.cli.SendMessage(sctx, jid, buildTextMessage(text)); err != nil {
+				var sendErr error
+				for attempt := 0; attempt < 2; attempt++ {
+					if attempt > 0 {
+						emit(Event{Type: "status", JID: jid.String(),
+							State: "retrying", Text: "retrying send…"})
+						time.Sleep(2 * time.Second)
+					}
+					sctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+					_, sendErr = rc.cli.SendMessage(sctx, jid, buildTextMessage(text))
+					cancel()
+					if sendErr == nil || !isRetryableSendErr(sendErr) {
+						break
+					}
+					rc.bumpDiag("sendRetry", 1)
+				}
+				if sendErr != nil {
 					emit(Event{Type: "error", JID: jid.String(),
-						Error: "versturen mislukt: " + err.Error()})
+						Error: "send failed: " + sendErr.Error()})
 					return
 				}
 				ts := time.Now().Unix()

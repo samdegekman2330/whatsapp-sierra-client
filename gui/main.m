@@ -1331,7 +1331,8 @@ static NSString *gCameraError=nil;
     if (!text.length) return;
     // Visible pane width only (scroller included in contentSize);
     // bubbles must never exceed it minus margins.
-    CGFloat w = MAX(self.msgScroll.contentSize.width, 320);
+    CGFloat w = MAX(MIN(self.msgScroll.contentSize.width,
+                        self.msgScroll.bounds.size.width - 16), 280);
     if (ts > 0) {
         NSString *day = [self dayLabel:ts];
         if (![day isEqualToString:self.lastDay]) {
@@ -1771,9 +1772,17 @@ static NSString *gCameraError=nil;
             self.headerSub.stringValue = L(@"chat updated");
             self.headerSub.textColor = Hex(0x2ee66b);
         }
-    } else if ([type isEqualToString:L(@"error")]) {
-        self.headerSub.stringValue = e[L(@"error")] ?: L(@"error");
-        NSLog(@"wacore error: %@", e[L(@"error")]);
+    } else if ([type isEqualToString:@"sent"]) {
+        self.headerSub.stringValue = L(@"sent");
+        self.headerSub.textColor = Hex(0x2ee66b);
+    } else if ([type isEqualToString:@"status"] &&
+               [SafeStr(e[@"state"]) isEqualToString:@"retrying"]) {
+        self.headerSub.stringValue = L(@"retrying send…");
+        self.headerSub.textColor = C_ACCENT;
+    } else if ([type isEqualToString:@"error"]) {
+        self.headerSub.stringValue = e[@"error"] ?: L(@"error");
+        self.headerSub.textColor = Hex(0xff5a5a);
+        NSLog(@"wacore error: %@", e[@"error"]);
     }
 }
 - (void)startCoreHelper {

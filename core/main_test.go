@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -441,5 +442,14 @@ func TestSetMessageMediaFallbackByTS(t *testing.T) {
 	rc.setMessageMedia(jid, "history-variant-id", 1010, "/tmp/x.jpg")
 	if rc.messages[jid][0].Media != "/tmp/x.jpg" {
 		t.Fatalf("media not attached: %+v", rc.messages[jid][0])
+	}
+}
+
+func TestIsRetryableSendErr(t *testing.T) {
+	if !isRetryableSendErr(errors.New("context deadline exceeded")) {
+		t.Fatal("deadline should retry")
+	}
+	if isRetryableSendErr(errors.New("invalid recipient")) {
+		t.Fatal("invalid recipient should not retry")
 	}
 }
